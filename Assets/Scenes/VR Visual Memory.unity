@@ -2495,7 +2495,7 @@ MonoBehaviour:
   mainText: {fileID: 1867936346}
   strikesText: {fileID: 2038877303}
   submitButton: {fileID: 551563508}
-  timeLimit: 5
+  timeLimit: 10
   displayTime: 2.5
   plane: {fileID: 443348537}
   lineDrawer: {fileID: 775225302}

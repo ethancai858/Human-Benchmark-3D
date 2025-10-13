@@ -6,18 +6,12 @@ public class ObjectResizer : MonoBehaviour
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     private float h = 0f;
     private float baseOffset = .1f;
-    private float debounce = .2f;
-    private float currDebounce = 0f;
+    private float debounce = .15f;
+    private static float lastResize = 0f;
     void Start()
     {
         SetHeight();
     }
-
-    private void Update()
-    {
-        currDebounce += Time.deltaTime;
-    }
-
     private void OnMouseDown()
     {
         ToggleHeight();
@@ -25,11 +19,15 @@ public class ObjectResizer : MonoBehaviour
 
     public void ToggleHeight()
     {
-        if (currDebounce >= debounce)
+        if (Time.time - lastResize >= debounce)
         {
-            currDebounce = 0f;
+            lastResize = Time.time;
             h = (h + 1) % 4;
             SetHeight();
+        }
+        else
+        {
+            Debug.Log("Debounce active, please wait before resizing again.");
         }
     }
 

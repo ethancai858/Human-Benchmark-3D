@@ -15,6 +15,7 @@ public class GameMaster : MonoBehaviour
     [SerializeField] private TextMeshProUGUI mainText;
     [SerializeField] private TextMeshProUGUI strikesText;
     [SerializeField] private Button submitButton;
+    [SerializeField] private TMP_Dropdown ageDropdown;
     private bool isSubmitting = false;
 
     //timers
@@ -45,11 +46,21 @@ public class GameMaster : MonoBehaviour
     //saving 
     private const string DATABASE_URL = "https://human-benchmark-database-default-rtdb.firebaseio.com/"; 
     private List<int> scores = new List<int>();
-    private bool baby = false;
-    [SerializeField] private string dataName = "scores";
+    //age stuff
+    private bool started = false;
+    private int ageRange = -1;
 
-    void Start()
+    public void Start()
     {
+        strikesText.gameObject.SetActive(false);
+        mainText.text = "Welcome to the 3D memory test. Please enter your age range to begin.";
+    }
+
+    public void Begin()
+    {
+        ageDropdown.gameObject.SetActive(false);
+        started = true;
+        strikesText.gameObject.SetActive(true);
         IncreaseLevel();
         StartCoroutine(TimerPhase());
     }
@@ -141,29 +152,35 @@ public class GameMaster : MonoBehaviour
 
     public void OnSubmitButtonPressed()
     {
+        if (!started)
+        {
+            ageRange = ageDropdown.value;
+            Begin();
+            return;
+        }
         if (isSubmitting)
         {
             StartCoroutine(Submit());
         }
-        else {
+        else
+        {
             remaining = 0f;
         }
     }
 
     private IEnumerator Submit() {
         int currLength = sideLength;
-        if(IsCorrect())
+        if (IsCorrect())
         {
             mainText.text = $"Correct! Moving onto level {level + 1}.";
             IncreaseLevel();
-        } else
+        }
+        else
         {
             strikes++;
-            if(level == 1)
-            {
-                baby = true;
-            }
             strikesText.text = (strikes >= 3) ? $"You have {strikes}/3 strikes. Test complete." : $"Incorrect. Retrying level {level}. You have {strikes}/3 strikes.";
+            StartCoroutine(LogScores($"scores_{strikes}"));
+            StartCoroutine(LogScores($"scores_{strikes}_{ageRange}"));
         }
         for (int i = 0; i < currLength; i++)
         {
@@ -177,7 +194,7 @@ public class GameMaster : MonoBehaviour
         Clean(feedbackBlocks);
         if (strikes == 3)
         {
-            Finish();
+            StartCoroutine(GetScores());
         } else
         {
             StartCoroutine(TimerPhase());
@@ -188,15 +205,6 @@ public class GameMaster : MonoBehaviour
     {
         level += 1;
         sideLength = (int) Mathf.Ceil(Mathf.Sqrt((2.0f * level)));
-    }
-
-    private void Finish()
-    {
-        StartCoroutine(GetScores());
-        if(!baby)
-        {
-            StartCoroutine(LogScores());
-        }
     }
 
     private bool IsCorrect()
@@ -265,7 +273,7 @@ public class GameMaster : MonoBehaviour
         return block;
     }
 
-    private IEnumerator LogScores()
+    private IEnumerator LogScores(string dataName)
     {
         string json = "{\"score\": " + level + "}";
         string url = $"{DATABASE_URL}/{dataName}.json";
@@ -280,6 +288,7 @@ public class GameMaster : MonoBehaviour
 
     private IEnumerator GetScores()
     {
+        string dataName = "scores_3";
         using var req = UnityWebRequest.Get($"{DATABASE_URL}/{dataName}.json");
         yield return req.SendWebRequest();
         if (req.result != UnityWebRequest.Result.Success)
@@ -287,10 +296,6 @@ public class GameMaster : MonoBehaviour
             Debug.LogWarning("⚠️ Download failed: " + req.error);
         }
         string raw = req.downloadHandler.text;
-        if(raw == null)
-        {
-            mainText.text = $"You were able to reach level {level}, and you were the first one to get their score logged!";
-        }
         var scores = new List<int>();
         var matches = Regex.Matches(raw, "\"score\"\\s*:\\s*(\\d+)");
         foreach (Match m in matches)
@@ -299,7 +304,27 @@ public class GameMaster : MonoBehaviour
         }
         scores.Sort();
         this.scores = scores;
-        mainText.text = $"You were able to reach level {level}, exceeding {GetPercentile()} percent of players.";
+        float overallPercentile = GetPercentile();
+        
+        dataName = $"scores_3_{ageRange}";
+        using var req1 = UnityWebRequest.Get($"{DATABASE_URL}/{dataName}.json");
+        yield return req1.SendWebRequest();
+        if (req1.result != UnityWebRequest.Result.Success)
+        {
+            Debug.LogWarning("⚠️ Download failed: " + req1.error);
+        }
+        raw = req1.downloadHandler.text;
+        scores = new List<int>();
+        matches = Regex.Matches(raw, "\"score\"\\s*:\\s*(\\d+)");
+        foreach (Match m in matches)
+        {
+            scores.Add(int.Parse(m.Groups[1].Value));
+        }
+        scores.Sort();
+        this.scores = scores;
+        float relativePercentile = GetPercentile();
+
+        mainText.text = $"You were able to reach level {level}, exceeding {overallPercentile}% of overall users and {relativePercentile}% of users your age.";
     }
 
     private void Clean(List<GameObject> gos)
