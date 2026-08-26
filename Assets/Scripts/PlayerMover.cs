@@ -3,7 +3,9 @@ using UnityEngine.InputSystem;
 public class PlayerMover : MonoBehaviour
 {
     [Header("Look Settings")]
-    [SerializeField] private float lookSpeed = 3f;     
+    [SerializeField] private float lookSpeed = 3f;
+    [Tooltip("When enabled, moving the look control up makes the camera look down.")]
+    [SerializeField] private bool invertVerticalLook = true;
 
     [Header("Move Settings")]
     [SerializeField] private float moveSpeed = 10f;   
@@ -49,7 +51,7 @@ public class PlayerMover : MonoBehaviour
     {
         Vector2 v2 = value.Get<Vector2>();
         yaw += v2.x * lookSpeed;
-        pitch -= v2.y * lookSpeed;
+        pitch += v2.y * lookSpeed * (invertVerticalLook ? 1f : -1f);
         transform.rotation = Quaternion.Euler(pitch, yaw, 0f);
     }
 }

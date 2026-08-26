@@ -152,6 +152,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   lookSpeed: 0.5
+  invertVerticalLook: 1
   moveSpeed: 5
   boostFactor: 5
 --- !u!114 &6252612485929322486

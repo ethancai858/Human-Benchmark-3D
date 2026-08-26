@@ -36,5 +36,6 @@ public class ObjectResizer : MonoBehaviour
         float height = Mathf.Max(h, baseOffset);
         transform.localScale = new Vector3(transform.localScale.x, height, transform.localScale.z);
         transform.position = new Vector3(transform.position.x, height / 2, transform.position.z);
+        GetComponent<StackedBlockVisual>()?.SetHeight(height);
     }
 }

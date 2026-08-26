@@ -270,6 +270,7 @@ public class GameMaster : MonoBehaviour
         block.transform.position = new Vector3(scale * (x + .5f), h / 2, scale * (z + .5f));
         Renderer renderer = block.GetComponent<Renderer>(); 
         renderer.material.color = (((x + z) % 2) == 0) ? Color.black : Color.white;
+        block.AddComponent<StackedBlockVisual>().Initialize(renderer, h);
         return block;
     }
 
